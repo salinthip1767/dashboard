@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { fetchPrintData, processData, getYearFromDate, exportToCSV } from './services/dataService';
-import { generateDashboardInsights } from './services/aiService';
+// Removed static import of aiService to reduce initial bundle size
 import { AggregatedData, PrintRecord } from './types';
 import StatCard from './components/StatCard';
 import DashboardCharts from './components/DashboardCharts';
@@ -83,11 +83,18 @@ const App: React.FC = () => {
     setIsAIModalOpen(true);
     
     // Only generate if we haven't already or if we want a fresh analysis per click
-    // Here we generate fresh every time to account for filtered data changes
     setIsAILoading(true);
-    const insights = await generateDashboardInsights(data);
-    setAiInsights(insights);
-    setIsAILoading(false);
+    try {
+      // Dynamic import for code splitting
+      const { generateDashboardInsights } = await import('./services/aiService');
+      const insights = await generateDashboardInsights(data);
+      setAiInsights(insights);
+    } catch (e) {
+      console.error("Failed to load AI service", e);
+      setAiInsights("Failed to load AI analysis service.");
+    } finally {
+      setIsAILoading(false);
+    }
   };
 
   // Extract unique options for filters
@@ -154,6 +161,10 @@ const App: React.FC = () => {
               title="Export CSV"
             >
               <Download className="h-5 w-5" />
+              {/* Tooltip for desktop */}
+              <span className="absolute hidden group-hover:block w-auto p-2 min-w-max left-1/2 -translate-x-1/2 top-full mt-2 z-10 origin-top scale-0 transition-all duration-200 group-hover:scale-100 rounded-md shadow-md text-xs font-bold text-white bg-gray-800">
+                Export CSV
+              </span>
             </button>
 
             <button 
